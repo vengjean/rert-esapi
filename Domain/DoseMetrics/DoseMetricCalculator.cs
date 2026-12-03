@@ -34,9 +34,10 @@ namespace ReRT.Domain.DoseMetrics
             if (dvh == null || dvh.Points == null || dvh.Points.Length == 0) return 0.0;
             var pts = dvh.Points;
 
-            // Whole structure already below the near-max threshold: no
-            // meaningful Dmax.
-            if (pts[0].Volume <= NearMaxThresholdCc) return 0.0;
+            // Whole structure no larger than the near-max threshold: the hottest
+            // 0.1 cc contains all of it, so return its minimum dose, as the voxel
+            // path does (the dose of its coolest sample).
+            if (pts[0].Volume <= NearMaxThresholdCc) return MinDoseGy(pts);
 
             for (int i = 1; i < pts.Length; i++)
             {
@@ -54,6 +55,22 @@ namespace ReRT.Domain.DoseMetrics
             // No crossing within the sampled range — the whole structure stays
             // above the threshold. Return the highest sampled dose.
             return pts[pts.Length - 1].DoseGy;
+        }
+
+        // Minimum dose from a cumulative DVH: the highest sampled dose at which
+        // the cumulative volume is still the whole structure volume.
+        internal static double MinDoseGy(DvhPoint[] pts)
+        {
+            double total = pts[0].Volume;
+            if (total <= 0) return 0.0;
+            double tol = 1e-6 * total;
+            double dmin = pts[0].DoseGy;
+            for (int i = 1; i < pts.Length; i++)
+            {
+                if (pts[i].Volume >= total - tol) dmin = pts[i].DoseGy;
+                else break;
+            }
+            return dmin;
         }
 
         public double Mean(StructureRef s)

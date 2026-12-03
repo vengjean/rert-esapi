@@ -224,14 +224,15 @@ namespace ReRT.Domain.DoseConversion
             }
 
             // Anisotropic ellipsoidal margin: scale each axis's step weight by its
-            // margin so the accumulated distance is the normalised distance, gated at
-            // <= 1. Chamfer (plain distance) rather than the exact squared EDT
-            // (EuclideanDistanceSq): validated against Eclipse-expanded targets, the
-            // chamfer's slight oblique under-reach matches Eclipse's own expansion more
-            // closely. With both margins zero there is nothing to expand — the target
-            // mask itself is the region (dist stays null).
+            // margin so the distance is the normalised distance; the region is the
+            // squared normalised distance <= 1 (the same gate as distance <= 1). The
+            // exact squared EDT reaches the full ellipsoid in every direction. A
+            // 26-neighbour chamfer, used before 1.3, fell up to ~14% short of the
+            // margin in oblique directions (3 cm / 2 cm on a 2.5 mm grid refined 3x)
+            // and so left part of the expansion out. With both margins zero there is
+            // nothing to expand — the target mask itself is the region (dist stays null).
             float[,,] dist = (inPlaneMarginMm > 0.0 || supInfMarginMm > 0.0)
-                ? MaskedVoxelSampler.ChamferDistanceMm(mask,
+                ? MaskedVoxelSampler.EuclideanDistanceSq(mask,
                     MaskedVoxelSampler.AxisScale(Xres / SM, inPlaneMarginMm),
                     MaskedVoxelSampler.AxisScale(Yres / SM, inPlaneMarginMm),
                     MaskedVoxelSampler.AxisScale(Zres / SM, supInfMarginMm))

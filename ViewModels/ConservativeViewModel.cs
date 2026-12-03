@@ -101,7 +101,23 @@ namespace ReRT
             set { _physicianName = value; RaisePropertyChangedEvent(); }
         }
 
-        public string EvaluationDate { get; set; } = DateTime.Now.ToString("yyyy-MM-dd");
+        // Editing the date pushes it to every loaded plan, as the registration view
+        // does: each plan recomputes MonthsSinceTreatment, which re-fetches the
+        // discounts (Plan_PropertyChanged). Without this the months and discounts
+        // stayed at the date the window opened with.
+        private string _evaluationDate = DateTime.Now.ToString("yyyy-MM-dd");
+        public string EvaluationDate
+        {
+            get => _evaluationDate;
+            set
+            {
+                _evaluationDate = value;
+                if (!string.IsNullOrEmpty(value) && DateTime.TryParse(value, out _))
+                    foreach (var plan in PlanList)
+                        plan.EvaluationDate = value;
+                RaisePropertyChangedEvent();
+            }
+        }
 
         // ----- Discount info guide (same PNG guide as the rigid view) --------
 

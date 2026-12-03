@@ -81,9 +81,9 @@ namespace ReRT.Reporting
                 Date              = DateTime.Now.ToString("MM/dd/yyyy HH:mm"),
                 PhysicianName     = convertParams["physicianName"],
                 RegistrationType  = convertParams["registrationType"],
-                PatientDateOfBirth = ((DateTime)activeCourse.Patient.DateOfBirth).ToString("MM/dd/yyyy"),
+                PatientDateOfBirth = activeCourse.Patient.DateOfBirth?.ToString("MM/dd/yyyy") ?? string.Empty,
                 DoseType          = doseType,
-                Hospital          = activeCourse.Patient.Hospital.Name,
+                Hospital          = activeCourse.Patient.Hospital?.Name ?? string.Empty,
             };
 
             foreach (var plan in planList)

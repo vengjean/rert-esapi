@@ -113,20 +113,22 @@ namespace ReRT.Tests.DoseMetrics
         }
 
         [Fact]
-        public void Dmax_AllPointsBelowThreshold_ReturnsZero()
+        public void Dmax_StructureBelowThreshold_ReturnsMinDose()
         {
-            // Every cumulative-volume sample is at or below 0.1 cc — no
-            // meaningful near-max dose.
+            // The whole structure (0.05 cc) is smaller than 0.1 cc, so the
+            // hottest 0.1 cc contains all of it: D0.1cc is its minimum dose,
+            // the highest dose at which the full 0.05 cc is still covered.
             var curve = DvhCurveBuilder.FromPoints(
                 0.05,
                 (0,  0.05),
+                (5,  0.05),
                 (10, 0.02),
                 (20, 0.00));
             curve.MaxDoseGy = 5000.0;
             var provider = new FakeDvhProvider((s, d, v, b) => curve);
             var calc = new DoseMetricCalculator(provider);
 
-            calc.Dmax(_s).Should().Be(0.0);
+            calc.Dmax(_s).Should().BeApproximately(5.0, 1e-9);
         }
 
         [Fact]

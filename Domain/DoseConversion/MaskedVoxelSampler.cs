@@ -189,8 +189,7 @@ namespace ReRT.Domain.DoseConversion
         /// Normalised step weight for one voxel step along an axis. A zero margin
         /// means no expansion along that axis: a single step along it must overshoot
         /// the &lt;= 1 region gate on its own, so any weight above 1 blocks the axis
-        /// (contributions accumulate non-negatively in both the chamfer and the
-        /// squared transform).
+        /// (the squared transform only adds non-negative contributions).
         /// </summary>
         internal static double AxisScale(double resMm, double marginMm)
             => marginMm > 0.0 ? resMm / marginMm : 2.0;
@@ -367,78 +366,6 @@ namespace ReRT.Domain.DoseConversion
                 double dq = q - (double)v[k];
                 dOut[q] = (float)(w2 * dq * dq + f[v[k]]);
             }
-        }
-
-        /// <summary>
-        /// Two-pass chamfer distance transform (mm) of a boolean seed mask on an
-        /// anisotropic grid (dim0→Zres, dim1→Yres, dim2→Xres). Seed voxels are
-        /// distance 0; every other voxel gets the approximate Euclidean distance to the
-        /// nearest seed. Pure — unit-tested.
-        /// </summary>
-        public static float[,,] ChamferDistanceMm(bool[,,] seed, double rx, double ry, double rz)
-        {
-            if (seed == null) throw new ArgumentNullException(nameof(seed));
-            int nk = seed.GetLength(0), nj = seed.GetLength(1), ni = seed.GetLength(2);
-            const float INF = 1e30f;
-            var dist = new float[nk, nj, ni];
-            for (int k = 0; k < nk; k++)
-                for (int j = 0; j < nj; j++)
-                    for (int i = 0; i < ni; i++)
-                        dist[k, j, i] = seed[k, j, i] ? 0f : INF;
-
-            var fwd = BuildOffsets(rx, ry, rz, causal: true);
-            for (int k = 0; k < nk; k++)
-                for (int j = 0; j < nj; j++)
-                    for (int i = 0; i < ni; i++)
-                    {
-                        float d = dist[k, j, i];
-                        if (d == 0f) continue;
-                        foreach (var off in fwd)
-                        {
-                            int k2 = k + off.dk, j2 = j + off.dj, i2 = i + off.di;
-                            if (k2 < 0 || k2 >= nk || j2 < 0 || j2 >= nj || i2 < 0 || i2 >= ni) continue;
-                            float cand = dist[k2, j2, i2] + off.w;
-                            if (cand < d) d = cand;
-                        }
-                        dist[k, j, i] = d;
-                    }
-
-            var bwd = BuildOffsets(rx, ry, rz, causal: false);
-            for (int k = nk - 1; k >= 0; k--)
-                for (int j = nj - 1; j >= 0; j--)
-                    for (int i = ni - 1; i >= 0; i--)
-                    {
-                        float d = dist[k, j, i];
-                        if (d == 0f) continue;
-                        foreach (var off in bwd)
-                        {
-                            int k2 = k + off.dk, j2 = j + off.dj, i2 = i + off.di;
-                            if (k2 < 0 || k2 >= nk || j2 < 0 || j2 >= nj || i2 < 0 || i2 >= ni) continue;
-                            float cand = dist[k2, j2, i2] + off.w;
-                            if (cand < d) d = cand;
-                        }
-                        dist[k, j, i] = d;
-                    }
-
-            return dist;
-        }
-
-        private struct Offset { public int dk, dj, di; public float w; }
-
-        private static List<Offset> BuildOffsets(double rx, double ry, double rz, bool causal)
-        {
-            var list = new List<Offset>(13);
-            for (int dk = -1; dk <= 1; dk++)
-                for (int dj = -1; dj <= 1; dj++)
-                    for (int di = -1; di <= 1; di++)
-                    {
-                        if (dk == 0 && dj == 0 && di == 0) continue;
-                        bool isCausal = dk < 0 || (dk == 0 && (dj < 0 || (dj == 0 && di < 0)));
-                        if (isCausal != causal) continue;
-                        float w = (float)Math.Sqrt(dk * dk * rz * rz + dj * dj * ry * ry + di * di * rx * rx);
-                        list.Add(new Offset { dk = dk, dj = dj, di = di, w = w });
-                    }
-            return list;
         }
 
         private static void SwapIfDescending(ref int lo, ref int hi)

@@ -1354,7 +1354,7 @@
                                             <TextBox Grid.Column="0"
                                                      Style="{StaticResource CellTextBox}"
                                                      HorizontalContentAlignment="Right"
-                                                     Text="{Binding TotalDose, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                     Text="{Binding TotalDose, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
                                             <TextBlock Grid.Column="1"
                                                        Text="cGy"
                                                        Foreground="{StaticResource Ink4}"
@@ -1823,7 +1823,7 @@
                                                          Style="{StaticResource CellTextBox}"
                                                          HorizontalContentAlignment="Right"
                                                          Margin="0,5,12,5"
-                                                         Text="{Binding AlphaBetaRatio, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Text="{Binding AlphaBetaRatio, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                                          IsEnabled="{Binding Include, UpdateSourceTrigger=PropertyChanged}"/>
 
                                                 <!-- registration confidence -->

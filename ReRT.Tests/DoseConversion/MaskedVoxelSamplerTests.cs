@@ -107,6 +107,25 @@ namespace ReRT.Tests.DoseConversion
         }
 
         [Fact]
+        public void DistanceSq_ObliqueMargin_ReachesFullEllipsoid()
+        {
+            // The clinical setting that exposed the chamfer: 3 cm in-plane / 2 cm
+            // sup-inf margin on a 2.5 mm dose grid refined 3x, reached diagonally in
+            // the y-z plane. 24 cells in y (20 mm) and 16 in z (13.3 mm) is at
+            // normalised distance 0.94, inside the ellipsoid; the chamfer put it at
+            // 1.02 and left it out. 27 and 18 cells (normalised 1.06) is outside.
+            double cell = 2.5 / 3;
+            double rxy = MaskedVoxelSampler.AxisScale(cell, 30.0);
+            double rz = MaskedVoxelSampler.AxisScale(cell, 20.0);
+            var seed = new bool[20, 30, 1];
+            seed[0, 0, 0] = true;
+            var d = MaskedVoxelSampler.EuclideanDistanceSq(seed, rx: rxy, ry: rxy, rz: rz);
+            d[16, 24, 0].Should().BeApproximately(8f / 9f, 1e-4f);
+            d[16, 24, 0].Should().BeLessThanOrEqualTo(1f);
+            d[18, 27, 0].Should().BeGreaterThan(1f);
+        }
+
+        [Fact]
         public void DistanceSq_NoSeeds_EverythingStaysAboveGate()
         {
             var seed = new bool[2, 2, 2];
